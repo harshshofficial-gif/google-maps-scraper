@@ -1,0 +1,11 @@
+[theme]
+primaryColor = "#00D2FF" # Sleek Cyan
+backgroundColor = "#0A0F1D" # Premium Space Black / Slate 950
+secondaryBackgroundColor = "#121A2E" # Space Blue Card / Slate 900
+textColor = "#F8FAFC" # Off-white text
+font = "sans serif"
+
+[server]
+headless = true
+enableCORS = false
+enableXsrfProtection = false

@@ -1,0 +1,19 @@
+FROM mcr.microsoft.com/playwright/python:v1.40.0-jammy
+
+WORKDIR /backend
+
+# Copy requirements and install python packages
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Ensure Playwright dependencies and browsers are updated and ready
+RUN playwright install chromium
+
+# Copy source code
+COPY ./app ./app
+
+# Set python path to find 'app' module
+ENV PYTHONPATH=/backend
+
+# Run Celery worker
+CMD ["celery", "-A", "app.worker.celery_app.celery_app", "worker", "--loglevel=info", "--concurrency=1"]
