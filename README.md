@@ -1,85 +1,114 @@
-# Google Maps Scraper 📍
+# Maps Extract Studio 📍
 
-A highly resilient, containerized asynchronous Google Maps scraper featuring primary SerpApi extraction with a headless Playwright fallback, and premium formatted Excel exports stored in AWS S3 or served locally.
+A highly resilient, containerized B2B lead generation platform featuring primary SerpApi Google Maps extraction with an automated, headless Playwright worker fallback. All scraped leads are enriched using OpenAI's GPT-4o-mini and delivered as professional, color-coded Excel spreadsheets.
 
-## Features
-
-1. **Dual Scrape Engine**:
-   - **Primary Engine**: Uses SerpApi's Google Maps endpoints to fetch clean business listings.
-   - **Fallback Engine**: If SerpApi is unconfigured or returns empty, a headless Playwright worker loads Google Maps, completes EU/US cookie consent bypasses, and scrapes the target details.
-2. **Asynchronous Architecture**:
-   - FastAPI submits jobs to a Celery queue backed by Redis.
-   - Streamlit frontend polls the backend for progress and retrieves results once ready.
-3. **Formatted Excel Exports**:
-   - Leverages Pandas and `openpyxl` to format the generated sheets (styled headers, adjusted columns, clean data borders).
-4. **Adaptive Storage**:
-   - Uploads to AWS S3 and yields pre-signed URLs.
-   - Automatically falls back to shared container volume storage (`/tmp/google_maps_scraper_downloads`) and serves files via FastAPI if AWS configuration is omitted.
+![Maps Extract Studio Dashboard](samples/dashboard_preview.jpg)
 
 ---
 
-## Directory Structure
+## 🚀 Core Features
 
-```
-google-maps-scraper/
-├── frontend/                   # Streamlit UI app
-│   ├── app.py                  # Frontend entry point
-│   ├── requirements.txt        # Frontend Python requirements
-│   └── Dockerfile.frontend     # Docker image configuration for frontend
-│
-├── backend/                    # FastAPI Server & Celery Workers
-│   ├── app/
-│   │   ├── main.py             # FastAPI entry point
-│   │   ├── api/
-│   │   │   └── routes.py       # API endpoints (POST /scrape, GET /status, GET /download)
-│   │   ├── core/
-│   │   │   └── config.py       # Environment configurations
-│   │   ├── worker/
-│   │   │   ├── celery_app.py   # Celery configuration
-│   │   │   └── tasks.py        # Async tasks logic
-│   │   └── scraper/
-│   │       ├── fallback.py     # SerpApi & Playwright scraping controllers
-│   │       └── parser.py       # Pandas and openpyxl styling code
-│   │
-│   ├── Dockerfile.api          # Image for FastAPI Server
-│   ├── Dockerfile.worker       # Playwright base image for Celery workers
-│   └── requirements.txt        # Backend dependencies
-│
-├── .env.example                # Template for environment settings
-├── docker-compose.yml          # Container configuration for local development
-└── README.md                   # Setup documentation
+*   **Dual-Engine Resiliency**: 
+    *   *Primary*: Queries SerpApi's Google Maps endpoints for high-throughput, structured business data.
+    *   *Fallback*: Automatically spins up a headless Playwright worker to bypass consent screens, scrape search results directly from Google Maps, and handle anti-bot blocks.
+*   **Asynchronous Task Queue**: Uses FastAPI to enqueue scrape requests into a Celery worker pool backed by a Redis message broker, maintaining UI responsiveness during long-running extractions.
+*   **AI Lead Quality Scoring**: Leverages OpenAI's GPT-4o-mini to categorize business type, classify target audiences, write concise summaries, and score leads from 1-10.
+*   **Professional Excel Formatting**: Automatically styles exported spreadsheets with customized colors, column auto-sizing, bold headers, and cell borders using `openpyxl`.
+*   **Flexible Storage**: Saves completed exports in AWS S3 (generating pre-signed URLs) or automatically falls back to shared container volume storage if cloud credentials are not supplied.
+
+---
+
+## 🏗️ System Architecture
+
+GitHub natively renders the Mermaid.js system architecture below:
+
+```mermaid
+graph TD
+    subgraph Frontend [Web client]
+        A[Streamlit Dashboard App]
+    end
+    
+    subgraph Backend [FastAPI & Worker Services]
+        B[FastAPI REST API]
+        C[(Redis Broker & Cache)]
+        D[Celery Async Workers]
+        E[Playwright Headless Engine]
+        F[SerpApi Google Maps Client]
+        G[Pandas & openpyxl Formatter]
+    end
+    
+    subgraph Storage [File Persistence]
+        H[(AWS S3 Cloud Bucket)]
+        I[(Local Disk Storage Volume)]
+    end
+    
+    A -->|1. Submit Job| B
+    A -->|5. Poll Progress| B
+    B -->|2. Enqueue Scrape Task| C
+    C -->|3. Consume Task| D
+    D -->|4a. Query API| F
+    D -->|4b. Run Fallback Scraper| E
+    D -->|6. Compile & Format Leads| G
+    G -->|7a. Save to S3| H
+    G -->|7b. Save Locally| I
+    B -->|8. Deliver Presigned / Streamed Link| A
 ```
 
 ---
 
-## Local Quickstart
+## 🛠️ Tech Stack
+
+| Component | Technology | Role |
+| :--- | :--- | :--- |
+| **Frontend** | Streamlit, Pandas | User interface, real-time lead analytics, and file download triggers |
+| **API Backend** | FastAPI, Celery, Redis | Async task management, polling API routes, and container orchestration |
+| **Worker Engines** | Playwright (Python), SerpApi Client | Direct DOM scraping, consent form bypass, and SerpApi integration |
+| **Enrichment** | OpenAI GPT-4o-mini (Structured Outputs) | Business categorization and lead quality analysis |
+| **Export/Storage** | Pandas, openpyxl, AWS S3, local volumes | High-fidelity spreadsheet formatting and persistent object storage |
+
+---
+
+## 📊 Sample Output Artifacts
+
+You can inspect pre-generated spreadsheets inside the [samples/](samples/) directory:
+*   [starbucks_india_leads.xlsx](samples/starbucks_india_leads.xlsx)
+*   [seattle_software_companies.xlsx](samples/seattle_software_companies.xlsx)
+
+Below is a preview of the clean, color-coded formatting and AI enrichment generated by the Excel engine:
+
+![Excel Output Preview](samples/excel_preview.jpg)
+
+---
+
+## 💻 How to Run Locally
 
 ### 1. Prerequisites
-- Docker & Docker Compose installed on your system.
+Ensure you have Docker and Docker Compose installed.
 
-### 2. Configure Environment
-Clone the `.env.example` template into a new `.env` file in the root directory:
+### 2. Configure Environment Variables
+Copy the template `.env.example` into a new `.env` file in the root directory:
 ```bash
 cp .env.example .env
 ```
-Fill out the variables inside `.env` with your credentials:
-- **`SERPAPI_API_KEY`**: (Optional) Sign up at [SerpApi](https://serpapi.com) and get an API key.
-- **AWS Credentials**: (Optional) Provide AWS credentials and S3 bucket if you want to store results in the cloud.
-- **`PROXY_SERVER`**: (Optional) Add your residential proxy credentials (`http://username:password@ip:port`) for Playwright bypass.
+Open `.env` and fill out your configuration:
+*   `SERPAPI_API_KEY`: (Optional) Get your API key from [SerpApi](https://serpapi.com).
+*   `OPENAI_API_KEY`: (Optional) Required if enabling AI lead enrichment.
+*   AWS Credentials: (Optional) S3 storage keys. If left blank, files are stored on local container volumes.
 
 ### 3. Spin up the Containers
-In the root directory, run:
+Run the following command to build and launch all services in detached mode:
 ```bash
-docker-compose up --build
+docker compose up --build -d
 ```
-This command builds and starts the following services:
-- **Redis (`ports: 6379`)**: Manages the message broker queue.
-- **FastAPI API Server (`ports: 8000`)**: Accessible at `http://localhost:8000`. You can inspect the Swagger docs at `http://localhost:8000/docs`.
-- **Celery Worker**: Listens for incoming scraper tasks, launching Google Maps chromium sessions when fallback triggers.
-- **Streamlit Web UI (`ports: 8501`)**: Accessible at `http://localhost:8501`.
+This launches:
+1.  **FastAPI Backend** at `http://localhost:8000` (docs at `http://localhost:8000/docs`).
+2.  **Streamlit Frontend** at `http://localhost:8501`.
+3.  **Redis Broker** at `http://localhost:6379`.
+4.  **Celery Worker** (running headless Playwright).
 
-### 4. Run the Scraper
-- Open `http://localhost:8501` in your browser.
-- Enter a company name or local map search phrase (e.g., "Software Companies in Seattle").
-- Click **Search & Extract**.
-- Watch the progress bar updates and click **Download Excel Sheet** when the extraction completes.
+### 4. Extract Leads
+*   Navigate to `http://localhost:8501` in your browser.
+*   Type a query (e.g., "Software Companies in Seattle").
+*   Toggle **Enable AI Lead Enrichment** if you configured an OpenAI API key.
+*   Click **Start Lead Extraction** and monitor real-time polling updates.
+*   Click **Download Formatted Excel Sheet** when the extraction finishes!
