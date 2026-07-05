@@ -15,8 +15,8 @@ logger = logging.getLogger(__name__)
 DOWNLOADS_DIR = "/tmp/google_maps_scraper_downloads"
 os.makedirs(DOWNLOADS_DIR, exist_ok=True)
 
-def is_address_in_india(address: str) -> bool:
-    if not address or address == "N/A":
+def is_address_in_india(address) -> bool:
+    if not address or not isinstance(address, str) or address == "N/A":
         return False
     addr_lower = address.lower()
     
@@ -70,10 +70,19 @@ def scrape_company_task(self, company: str, location_filter: str = "All", enable
             meta={"status": f"Scraping data for {location_filter} (SerpApi/Playwright)...", "percent": 30}
         )
         
-        # Modify query if needed for India Only
+        # Modify query if needed for regional targeting
         search_query = company
         if location_filter == "India Only" and "india" not in company.lower():
             search_query = f"{company} India"
+        elif location_filter == "Outside India":
+            intl_keywords = [
+                "usa", "uk", "london", "singapore", "california", "america", "europe", "germany", 
+                "france", "australia", "canada", "new york", "san francisco", "dubai", "japan", 
+                "tokyo", "paris", "berlin", "sydney", "toronto", "seattle"
+            ]
+            company_lower = company.lower()
+            if not any(kw in company_lower for kw in intl_keywords):
+                search_query = f"{company} USA"
             
         results = scrape_google_maps(search_query)
         

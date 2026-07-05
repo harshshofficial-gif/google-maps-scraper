@@ -26,7 +26,7 @@ services:
       - PLAYWRIGHT_HEADLESS=${PLAYWRIGHT_HEADLESS:-true}
       - PROXY_SERVER=${PROXY_SERVER}
     volumes:
-      - downloads-data:/tmp/google_maps_scraper_downloads
+      - ./downloads:/tmp/google_maps_scraper_downloads
     depends_on:
       - redis
     restart: always
@@ -47,7 +47,7 @@ services:
       - PLAYWRIGHT_HEADLESS=${PLAYWRIGHT_HEADLESS:-true}
       - PROXY_SERVER=${PROXY_SERVER}
     volumes:
-      - downloads-data:/tmp/google_maps_scraper_downloads
+      - ./downloads:/tmp/google_maps_scraper_downloads
     depends_on:
       - redis
     restart: always
@@ -64,6 +64,3 @@ services:
     depends_on:
       - backend
     restart: always
-
-volumes:
-  downloads-data:

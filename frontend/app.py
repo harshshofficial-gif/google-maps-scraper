@@ -155,6 +155,11 @@ with col_center:
 
 # Process Results & Polling
 if submit_btn:
+    # Clear previous results from session state
+    for key in ["df_preview", "file_bytes", "filename", "resolved_filter", "ai_enriched", "storage_mode"]:
+        if key in st.session_state:
+            del st.session_state[key]
+
     if not company_input.strip():
         st.warning("Please specify a search query or company name.")
     else:
@@ -226,79 +231,13 @@ if submit_btn:
                                         # Parse results inside Pandas for preview and metrics
                                         df_preview = pd.read_excel(io.BytesIO(file_bytes))
                                         
-                                        st.markdown("---")
-                                        st.markdown("### 📊 Lead Analytics Summary")
-                                        
-                                        # Render Metric Columns
-                                        col_m1, col_m2, col_m3, col_m4 = st.columns(4)
-                                        with col_m1:
-                                            st.metric("Total Leads Extracted", f"📇 {len(df_preview)}")
-                                            
-                                        with col_m2:
-                                            phone_col = "Phone Number" if "Phone Number" in df_preview.columns else "phone"
-                                            if phone_col in df_preview.columns:
-                                                valid_phones = df_preview[phone_col].dropna().astype(str).str.strip().str.len() > 5
-                                                phone_count = valid_phones.sum()
-                                            else:
-                                                phone_count = 0
-                                            st.metric("Leads with Phone Numbers", f"📞 {phone_count}")
-                                            
-                                        with col_m3:
-                                            rating_col = "Rating" if "Rating" in df_preview.columns else "rating"
-                                            if rating_col in df_preview.columns:
-                                                valid_ratings = pd.to_numeric(df_preview[rating_col], errors='coerce').dropna()
-                                                avg_rating = round(valid_ratings.mean(), 1) if not valid_ratings.empty else 0.0
-                                            else:
-                                                avg_rating = 0.0
-                                            st.metric("Average Rating", f"⭐ {avg_rating}" if avg_rating > 0 else "N/A")
-                                            
-                                        with col_m4:
-                                            if "Industry" in df_preview.columns:
-                                                valid_industries = df_preview["Industry"].dropna().astype(str).str.strip()
-                                                industry_mode = valid_industries.mode()
-                                                top_industry = industry_mode.iloc[0] if not industry_mode.empty else "N/A"
-                                                if len(str(top_industry)) > 15:
-                                                    top_industry = str(top_industry)[:15] + "..."
-                                                st.metric("Top Industry Class", top_industry)
-                                            else:
-                                                web_col = "Website" if "Website" in df_preview.columns else "website"
-                                                if web_col in df_preview.columns:
-                                                    valid_webs = df_preview[web_col].dropna().astype(str).str.strip().str.len() > 5
-                                                    web_count = valid_webs.sum()
-                                                else:
-                                                    web_count = 0
-                                                st.metric("Websites Discovered", f"🌐 {web_count}")
-                                                
-                                        # Render styled table preview
-                                        st.markdown("### 📋 Leads Preview")
-                                        st.dataframe(
-                                            df_preview,
-                                            use_container_width=True,
-                                            hide_index=True
-                                        )
-                                        
-                                        # Primary Call To Action Download Button
-                                        st.markdown("---")
-                                        resolved_filter = result_data.get("location_filter", location_filter)
-                                        ai_enriched = "Yes (GPT-4o-mini)" if result_data.get("enable_ai_scoring", False) else "No"
-                                        
-                                        col_info, col_dl = st.columns([2, 1])
-                                        with col_info:
-                                            st.markdown(f"""
-                                            **Extraction metadata:**
-                                            * Filter Scope: `{resolved_filter}`
-                                            * AI Enrichment: `{ai_enriched}`
-                                            * Storage Engine: `{storage_mode}`
-                                            """)
-                                        with col_dl:
-                                            st.download_button(
-                                                label="📥 Download Formatted Excel Sheet",
-                                                data=file_bytes,
-                                                file_name=result_data.get("filename", "scrape_results.xlsx"),
-                                                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                                                use_container_width=True,
-                                                type="primary"
-                                            )
+                                        # Save results to session state for persistence
+                                        st.session_state["df_preview"] = df_preview
+                                        st.session_state["file_bytes"] = file_bytes
+                                        st.session_state["filename"] = result_data.get("filename", "scrape_results.xlsx")
+                                        st.session_state["resolved_filter"] = result_data.get("location_filter", location_filter)
+                                        st.session_state["ai_enriched"] = "Yes (GPT-4o-mini)" if result_data.get("enable_ai_scoring", False) else "No"
+                                        st.session_state["storage_mode"] = storage_mode
                                     else:
                                         st.error("Failed to download generated Excel report from backend server.")
                                         
@@ -321,3 +260,84 @@ if submit_btn:
                 
         except requests.exceptions.RequestException as e:
             st.error(f"Could not connect to FastAPI server. Please check backend URL connection configuration. Error: {str(e)}")
+
+# Render Results if they exist in Session State (persists across reruns and is rendered outside status box)
+if "df_preview" in st.session_state:
+    df_preview = st.session_state["df_preview"]
+    file_bytes = st.session_state["file_bytes"]
+    filename = st.session_state["filename"]
+    resolved_filter = st.session_state["resolved_filter"]
+    ai_enriched = st.session_state["ai_enriched"]
+    storage_mode = st.session_state["storage_mode"]
+    
+    st.markdown("---")
+    st.markdown("### 📊 Lead Analytics Summary")
+    
+    # Render Metric Columns
+    col_m1, col_m2, col_m3, col_m4 = st.columns(4)
+    with col_m1:
+        st.metric("Total Leads Extracted", f"📇 {len(df_preview)}")
+        
+    with col_m2:
+        phone_col = "Phone Number" if "Phone Number" in df_preview.columns else "phone"
+        if phone_col in df_preview.columns:
+            valid_phones = df_preview[phone_col].dropna().astype(str).str.strip().str.len() > 5
+            phone_count = valid_phones.sum()
+        else:
+            phone_count = 0
+        st.metric("Leads with Phone Numbers", f"📞 {phone_count}")
+        
+    with col_m3:
+        rating_col = "Rating" if "Rating" in df_preview.columns else "rating"
+        if rating_col in df_preview.columns:
+            valid_ratings = pd.to_numeric(df_preview[rating_col], errors='coerce').dropna()
+            avg_rating = round(valid_ratings.mean(), 1) if not valid_ratings.empty else 0.0
+        else:
+            avg_rating = 0.0
+        st.metric("Average Rating", f"⭐ {avg_rating}" if avg_rating > 0 else "N/A")
+        
+    with col_m4:
+        if "Industry" in df_preview.columns:
+            valid_industries = df_preview["Industry"].dropna().astype(str).str.strip()
+            industry_mode = valid_industries.mode()
+            top_industry = industry_mode.iloc[0] if not industry_mode.empty else "N/A"
+            if len(str(top_industry)) > 15:
+                top_industry = str(top_industry)[:15] + "..."
+            st.metric("Top Industry Class", top_industry)
+        else:
+            web_col = "Website" if "Website" in df_preview.columns else "website"
+            if web_col in df_preview.columns:
+                valid_webs = df_preview[web_col].dropna().astype(str).str.strip().str.len() > 5
+                web_count = valid_webs.sum()
+            else:
+                web_count = 0
+            st.metric("Websites Discovered", f"🌐 {web_count}")
+            
+    # Render styled table preview
+    st.markdown("### 📋 Leads Preview")
+    st.dataframe(
+        df_preview,
+        use_container_width=True,
+        hide_index=True
+    )
+    
+    # Primary Call To Action Download Button
+    st.markdown("---")
+    
+    col_info, col_dl = st.columns([2, 1])
+    with col_info:
+        st.markdown(f"""
+        **Extraction metadata:**
+        * Filter Scope: `{resolved_filter}`
+        * AI Enrichment: `{ai_enriched}`
+        * Storage Engine: `{storage_mode}`
+        """)
+    with col_dl:
+        st.download_button(
+            label="📥 Download Formatted Excel Sheet",
+            data=file_bytes,
+            file_name=filename,
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            use_container_width=True,
+            type="primary"
+        )
