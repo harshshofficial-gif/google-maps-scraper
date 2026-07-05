@@ -115,4 +115,4 @@ This launches:
 # Google Maps Scraper
 
 [![Watch the demo](<img width="1360" height="753" alt="Screenshot 2026-07-05 201638" src="https://github.com/user-attachments/assets/2857e35e-24e2-4371-b135-23bd0874e5dc" />
-)]([YOUR_LOOM_LINK_HERE](https://www.loom.com/share/bcf1acce1b3e44968a0a61862cef813a))
+)](https://www.loom.com/share/bcf1acce1b3e44968a0a61862cef813a)
